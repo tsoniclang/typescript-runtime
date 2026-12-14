@@ -1,6 +1,6 @@
 import { hashObjectIdentity } from "./object-identity.js";
 import { inheritMemoryAddress, retainMemoryAddress } from "./memory/address.js";
-import { propertyIdentity, retainedPropertyIdentity } from "./location/property-identity.js";
+import { type PropertyIdentity, retainedPropertyIdentity } from "./location/property-identity.js";
 import { LocationProjection } from "./location/projection.js";
 
 export { viewLocation } from "./location/view.js";
@@ -49,10 +49,31 @@ export function propertyLocation<
   TObject extends object,
   TKey extends keyof TObject,
 >(object: TObject, key: TKey): Location<TObject[TKey]> {
-  return new PropertyLocation(object, key);
+  const retained = retainedPropertyIdentity(object, key);
+  return retained === undefined
+    ? new PropertyLocation(object, key)
+    : new RetainedPropertyLocation(object, key, retained);
 }
 
 class PropertyLocation<
+  TObject extends object,
+  TKey extends keyof TObject,
+> implements Location<TObject[TKey]> {
+  constructor(
+    readonly storageIdentity: TObject,
+    readonly storageKey: TKey,
+  ) {}
+
+  get value(): TObject[TKey] {
+    return this.storageIdentity[this.storageKey];
+  }
+
+  set value(value: TObject[TKey]) {
+    this.storageIdentity[this.storageKey] = value;
+  }
+}
+
+class RetainedPropertyLocation<
   TObject extends object,
   TKey extends keyof TObject,
 > implements Location<TObject[TKey]> {
@@ -62,8 +83,8 @@ class PropertyLocation<
   constructor(
     private readonly object: TObject,
     private readonly key: TKey,
+    selected: PropertyIdentity,
   ) {
-    const selected = propertyIdentity(object, key);
     this.storageIdentity = selected.identity;
     this.storageKey = selected.key;
     if (selected.address !== undefined) retainMemoryAddress(this, selected.address);
@@ -94,8 +115,10 @@ export function nestedPropertyLocation<
   if (object === null || object === undefined) {
     throw new TypeError("cannot access a property through a nullish location");
   }
-  if (retainedPropertyIdentity(object, key) !== undefined) return propertyLocation(object, key);
-  return new NestedPropertyLocation(parent, key);
+  const retained = retainedPropertyIdentity(object, key);
+  return retained === undefined
+    ? new NestedPropertyLocation(parent, key)
+    : new RetainedPropertyLocation(object, key, retained);
 }
 
 class NestedPropertyLocation<

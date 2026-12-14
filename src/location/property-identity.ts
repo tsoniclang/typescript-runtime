@@ -6,9 +6,11 @@ export interface PropertyIdentity {
   readonly address?: MemoryAddress;
 }
 
-const views = new WeakMap<object, (key: PropertyKey) => PropertyIdentity | undefined>();
+type ResolveProperty = (key: PropertyKey) => PropertyIdentity | undefined;
+let views: WeakMap<object, ResolveProperty> | undefined;
 
-export function retainPropertyIdentity(view: object, resolve: (key: PropertyKey) => PropertyIdentity | undefined): void {
+export function retainPropertyIdentity(view: object, resolve: ResolveProperty): void {
+  views ??= new WeakMap<object, ResolveProperty>();
   if (views.has(view)) throw new TypeError("A property view cannot change its storage identity.");
   views.set(view, resolve);
 }
@@ -18,5 +20,5 @@ export function propertyIdentity(value: object, key: PropertyKey): PropertyIdent
 }
 
 export function retainedPropertyIdentity(value: object, key: PropertyKey): PropertyIdentity | undefined {
-  return views.get(value)?.(key);
+  return views?.get(value)?.(key);
 }
