@@ -1,5 +1,5 @@
 import type { Location } from "../location.js";
-import { hasLocationProjection } from "../location/projection.js";
+import { LocationProjection } from "../location/projection.js";
 import type { MemoryLayout, MemoryShape } from "./layout.js";
 import { assignMemoryValue, refreshMemoryValue, requireMemoryByteCodec, sameMemoryLayout } from "./layout.js";
 import { readMemoryBytes, writeMemoryBytes } from "./bytes.js";
@@ -74,7 +74,7 @@ export class LocationMemory<T> implements MemoryStorage {
     const record = layout.record;
     if (record !== undefined) {
       const origin = pointer.value;
-      if (hasLocationProjection(pointer)) {
+      if (LocationProjection.has(pointer)) {
         this.projectedPosition = (offset, selected) => record.position(origin, offset, selected);
       }
       retainMemoryAssociations(record.locations(origin, this, 0));

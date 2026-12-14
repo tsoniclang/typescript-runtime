@@ -1,7 +1,7 @@
 import { hashObjectIdentity } from "./object-identity.js";
 import { inheritMemoryAddress, retainMemoryAddress } from "./memory/address.js";
 import { propertyIdentity, retainedPropertyIdentity } from "./location/property-identity.js";
-import { hasLocationProjection, retainLocationProjection } from "./location/projection.js";
+import { LocationProjection } from "./location/projection.js";
 
 export { viewLocation } from "./location/view.js";
 
@@ -101,7 +101,7 @@ export function nestedPropertyLocation<
 class NestedPropertyLocation<
   TObject extends object,
   TKey extends keyof TObject,
-> implements Location<TObject[TKey]> {
+> extends LocationProjection implements Location<TObject[TKey]> {
   readonly storageIdentity: object;
   readonly storageKey: PropertyKey;
 
@@ -109,9 +109,9 @@ class NestedPropertyLocation<
     private readonly parent: Location<TObject | null | undefined>,
     private readonly key: TKey,
   ) {
+    super(LocationProjection.has(parent));
     this.storageIdentity = locationIdentity(parent);
     this.storageKey = key;
-    if (hasLocationProjection(parent)) retainLocationProjection(this);
   }
 
   get value(): TObject[TKey] {
@@ -191,12 +191,11 @@ export function projectLocation<TSource, TTarget>(
     return undefined;
   }
   const projected = new ProjectedLocation(pointer, fromSource, toSource);
-  retainLocationProjection(projected);
   inheritMemoryAddress(pointer, projected);
   return projected;
 }
 
-class ProjectedLocation<TSource, TTarget> implements Location<TTarget> {
+class ProjectedLocation<TSource, TTarget> extends LocationProjection implements Location<TTarget> {
   readonly storageIdentity: object;
   readonly storageKey: PropertyKey | undefined;
 
@@ -205,6 +204,7 @@ class ProjectedLocation<TSource, TTarget> implements Location<TTarget> {
     private readonly fromSource: (value: TSource) => TTarget,
     private readonly toSource: (value: TTarget) => TSource,
   ) {
+    super(true);
     this.storageIdentity = pointer.storageIdentity;
     this.storageKey = pointer.storageKey;
   }
