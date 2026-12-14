@@ -107,7 +107,10 @@ updates its logical source through the inverse conversion. The memory allocation
 retains that projection's initial physical field identities while value reads
 remain live; repeated view construction and logical replacement do not invent
 new addresses. Projections returning existing storage retain its original field
-aliases. Nested property writes likewise commit the changed parent location.
+aliases. Projected locations and computed views carry their own private
+projection bit. A nested property inherits it from its parent. No global
+registration is required, and ordinary locations still follow replacement
+when resolving a field address. Nested writes commit the changed parent location.
 No reflection, erased typed payload registry, or numeric address emulation is
 involved. Pointer leaves and source-language descriptors require their own
 admitted transport; integer-record codecs do not certify them.

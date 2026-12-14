@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { boundLocation, hashLocation, location, nestedPropertyLocation, projectLocation, propertyLocation, sameLocation } from "../location.js";
+import { boundLocation, hashLocation, location, nestedPropertyLocation, projectLocation, propertyLocation, sameLocation, viewLocation } from "../location.js";
 import { hashRawPointer, offsetRawPointer, reinterpretRawPointer, sameRawPointer, toRawPointer } from "../raw-pointer.js";
 import { recordField, recordLayout } from "./record.js";
 import { uint8Layout, uint32Layout } from "./scalars.js";
@@ -69,6 +69,36 @@ test("projected record sublocations have stable identities independent of tempor
   const afterReplacement = offsetRawPointer(toRawPointer(pointer, layout), 8);
   assert.equal(sameRawPointer(first, afterReplacement), true);
   assert.equal(sameRawPointer(toRawPointer(pointer, layout), toRawPointer(pointer, layout)), true);
+});
+
+test("nested locations inherit stable field addresses from a computed view, not its temporary values", () => {
+  const root = location(7);
+  const view = viewLocation(root,
+    () => ({ record: { First: 1, Second: root.value } }),
+    next => { root.value = next.record.Second; });
+  const child = nestedPropertyLocation(view, "record");
+  const raw = toRawPointer(child, pairLayout("little"));
+  const field = offsetRawPointer(raw, 8);
+  root.value = 11;
+  assert.equal(sameRawPointer(field, offsetRawPointer(raw, 8)), true);
+  const alias = reinterpretRawPointer(field, uint32Layout("little", 4, 4));
+  assert.ok(alias);
+  assert.equal(alias.value, 11);
+  alias.value = 17;
+  assert.equal(root.value, 17);
+});
+
+test("nested locations over ordinary storage follow replacement for physical field identity", () => {
+  const root = location({ record: { First: 1, Second: 7 } });
+  const child = nestedPropertyLocation(root, "record");
+  const raw = toRawPointer(child, pairLayout("little"));
+  const first = offsetRawPointer(raw, 8);
+  root.value = { record: { First: 11, Second: 17 } };
+  const second = offsetRawPointer(raw, 8);
+  assert.equal(sameRawPointer(first, second), false);
+  const alias = reinterpretRawPointer(second, uint32Layout("little", 4, 4));
+  assert.ok(alias);
+  assert.equal(sameLocation(alias, propertyLocation(root.value.record, "Second")), true);
 });
 
 test("storage-preserving record projections retain previously taken field addresses", () => {

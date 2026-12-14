@@ -1,9 +1,11 @@
-const projections = new WeakSet<object>();
+export abstract class LocationProjection {
+  readonly #projected: boolean;
 
-export function retainLocationProjection(location: object): void {
-  projections.add(location);
-}
+  protected constructor(projected: boolean) {
+    this.#projected = projected;
+  }
 
-export function hasLocationProjection(location: object): boolean {
-  return projections.has(location);
+  static has(location: object): boolean {
+    return #projected in location && location.#projected;
+  }
 }
