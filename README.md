@@ -18,6 +18,9 @@ Addressed object properties and indexed elements use `propertyLocation`, which
 captures the base and key once while preserving reads and writes through the
 original storage. `sameLocation` compares the underlying storage identity, so
 separately created property locations for the same base and key compare equal.
+An ordinary address stores just that pair. Only a registered memory view
+can have a different storage identity from the object used for access.
+Its identity is resolved once when taking the address, not on each read.
 `hashObjectIdentity` owns stable process-local hashes for managed objects, with
 zero for an absent object. Direct-object pointer lowering calls it without
 constructing a raw address or allocating a wrapper. `hashLocation` derives a

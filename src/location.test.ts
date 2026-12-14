@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { retainPropertyIdentity } from "./location/property-identity.js";
 
 import {
   boundLocation,
@@ -82,6 +83,41 @@ test("property locations evaluate their base and key once", () => {
   assert.deepEqual(values, [10, 25]);
   assert.equal(baseEvaluations, 1);
   assert.equal(keyEvaluations, 1);
+});
+
+test("an ordinary property address stores only the identity pair and reads live storage", () => {
+  const owner = { field: { count: 1 } };
+  const address = propertyLocation(owner, "field");
+  assert.deepEqual(Object.keys(address).sort(), ["storageIdentity", "storageKey"]);
+  assert.equal(address.storageIdentity, owner);
+  assert.equal(address.storageKey, "field");
+  owner.field = { count: 2 };
+  assert.equal(address.value, owner.field);
+  address.value = { count: 3 };
+  assert.equal(owner.field.count, 3);
+});
+
+test("a nested view resolves identity once without confusing its access key with storage", () => {
+  const storage = { slot: 7 };
+  const view = {
+    get field() { return storage.slot; },
+    set field(value: number) { storage.slot = value; },
+  };
+  let reads = 0;
+  retainPropertyIdentity(view, key => {
+    assert.equal(key, "field");
+    reads++;
+    return { identity: storage, key: "slot" };
+  });
+  const address = nestedPropertyLocation(location(view), "field");
+  const physical = propertyLocation(storage, "slot");
+  assert.equal(sameLocation(address, physical), true);
+  assert.equal(hashLocation(address), hashLocation(physical));
+  address.value = 11;
+  assert.equal(physical.value, 11);
+  physical.value = 17;
+  assert.equal(address.value, 17);
+  assert.equal(reads, 1);
 });
 
 test("property locations compare by exact storage identity and key", () => {
