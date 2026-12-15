@@ -6,6 +6,7 @@ export {
   projectLocation,
   propertyLocation,
   sameLocation,
+  stablePropertyLocation,
   viewLocation,
 } from "./location.js";
 export type { Location } from "./location.js";

@@ -21,6 +21,13 @@ separately created property locations for the same base and key compare equal.
 An ordinary address stores just that pair. Only a registered memory view
 can have a different storage identity from the object used for access.
 Its identity is resolved once when taking the address, not on each read.
+
+For a certified field whose object is always mutated in place,
+`stablePropertyLocation` holds that object directly with the same owner and
+key. The location is frozen, not its contents. A writable slot, a getter, or
+an address backed by a memory view is not eligible. The caller must establish
+stability across aliases before selecting this representation.
+
 `hashObjectIdentity` owns stable process-local hashes for managed objects, with
 zero for an absent object. Direct-object pointer lowering calls it without
 constructing a raw address or allocating a wrapper. `hashLocation` derives a

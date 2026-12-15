@@ -11,7 +11,33 @@ import {
   projectLocation,
   propertyLocation,
   sameLocation,
+  stablePropertyLocation,
 } from "./location.js";
+
+test("stable addresses retain property identity, not just object identity", () => {
+  const header = { count: 0 };
+  const receiver = { header, other: header };
+  const address = stablePropertyLocation(receiver, "header");
+  const live = propertyLocation(receiver, "header");
+  assert.ok(Object.hasOwn(address, "value"));
+  assert.ok(Object.isFrozen(address));
+  assert.equal(sameLocation(address, live), true);
+  assert.equal(hashLocation(address), hashLocation(live));
+  assert.equal(sameLocation(address, stablePropertyLocation(receiver, "other")), false);
+  assert.equal(sameLocation(address, stablePropertyLocation({ header }, "header")), false);
+  live.value.count = 9;
+  assert.equal(address.value.count, 9);
+  address.value.count++;
+  assert.equal(header.count, 10);
+  assert.throws(() => { address.value = { count: 42 }; }, TypeError);
+  assert.equal(address.value, header);
+});
+
+test("stable addresses reject retained storage before touching a field", () => {
+  const view = { get record(): object { throw new Error("read through view"); } };
+  retainPropertyIdentity(view, () => ({ identity: {}, key: "record" }));
+  assert.throws(() => stablePropertyLocation(view, "record"), /retained storage/);
+});
 
 test("bound locations preserve external storage identity and mutation", () => {
   const firstStorage = { value: 10 };
