@@ -45,6 +45,16 @@ class BoundLocation<T> implements Location<T> {
   }
 }
 
+export function stablePropertyLocation<
+  TKey extends PropertyKey,
+  TObject extends Record<TKey, object>,
+>(owner: TObject, key: TKey): Location<TObject[TKey]> {
+  if (retainedPropertyIdentity(owner, key) !== undefined) {
+    throw new TypeError("A stable field cannot refer to retained storage.");
+  }
+  return Object.freeze({ storageIdentity: owner, storageKey: key, value: owner[key] });
+}
+
 export function propertyLocation<
   TObject extends object,
   TKey extends keyof TObject,
