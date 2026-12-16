@@ -22,6 +22,12 @@ An ordinary address stores just that pair. Only a registered memory view
 can have a different storage identity from the object used for access.
 Its identity is resolved once when taking the address, not on each read.
 
+`LocationMap` indexes a location by storage identity and field, never by
+wrapper or value. `get` borrows the entry for an in-place update. On a miss,
+`insert(address, copiedKey, copiedValue)` appends a new entry. The address
+determines the slot; `keys()` returns a snapshot of the stored keys in
+insertion order. Only distinct fields sharing storage need a secondary index.
+
 For a certified field whose object is always mutated in place,
 `stablePropertyLocation` holds that object directly with the same owner and
 key. The location is frozen, not its contents. A writable slot, a getter, or
