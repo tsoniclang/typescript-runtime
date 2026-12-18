@@ -10,6 +10,7 @@ export {
   viewLocation,
 } from "./location.js";
 export type { Location } from "./location.js";
+export { LocationMap } from "./location-map.js";
 export type { FixedArray } from "./fixed-array.js";
 export { hashObjectIdentity } from "./object-identity.js";
 export {
